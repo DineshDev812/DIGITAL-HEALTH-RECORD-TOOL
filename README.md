@@ -175,9 +175,9 @@ The current backend is a Railway Docker service using the repository's `backend/
 3. Save the key as `BREVO_API_KEY` in the Railway backend service and set `MAIL_FROM` to the verified sender address.
 4. If Brevo blocks unauthorized IP addresses, allow the backend's outbound requests according to your Brevo account settings; do not assume the hosting provider has a fixed outbound IP.
 
-OTP email is not enabled on the current public deployment until a valid Brevo key and verified sender are configured.
+OTP email is configured on the current public deployment. OTP delivery and login have been confirmed working with the Railway backend and Brevo.
 
-The backend exposes a non-sensitive readiness check at `https://digital-health-record-tool-production.up.railway.app/api/auth/email-status`. It reports whether Brevo accepts the configured key, without returning the key or email content.
+The backend exposes a non-sensitive status check at `https://digital-health-record-tool-production.up.railway.app/api/auth/email-status`. It does not return the API key or email content. Its current Brevo account probe can return `{"ready":false,"configured":true,"providerStatus":403}` when the restricted API key cannot read Brevo account details. This 403 is specific to the status probe; it does not mean transactional email is unavailable. OTP sending uses Brevo's transactional email endpoint and has been confirmed working. Grant the key Brevo **Account: Read** permission if you also want this account-status probe to return HTTP 200.
 
 ## Important production notes
 
@@ -204,7 +204,7 @@ The backend exposes a non-sensitive readiness check at `https://digital-health-r
 If OTP email does not arrive:
 
 1. Confirm the Railway backend deployment is **Active**.
-2. Open `https://digital-health-record-tool-production.up.railway.app/api/auth/email-status`; it should return `"ready": true` and `"providerStatus": 200` after Brevo is configured.
-3. Confirm the Brevo sender in `MAIL_FROM` is verified.
-4. Check Brevo IP restrictions if the provider rejects requests from the Railway service.
-5. Check the registered account email and spam folder.
+2. Try **Send verification code** and check the registered email and spam folder. OTP delivery and login are currently confirmed working.
+3. If OTP sending fails, confirm the Brevo sender in `MAIL_FROM` is verified and check the Railway deployment logs and Brevo transactional logs.
+4. A `403` from `/api/auth/email-status` can mean the restricted key lacks Brevo **Account: Read** permission. The current status endpoint checks account access separately from OTP sending; a status-check 403 alone does not show that transactional email has failed.
+5. Check Brevo IP restrictions if the provider rejects requests from the Railway service.
