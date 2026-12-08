@@ -4,8 +4,8 @@ A web application for securely managing health information for migrant workers i
 
 ## Live application
 
-- Frontend: [Kerala Health](https://frontend-one-rosy-77.vercel.app)
-- Backend API: [digital-health-api](https://digital-health-api.onrender.com)
+- Frontend: [Kerala Health](https://digital-health-record-tool-frontend.vercel.app)
+- Backend API: [Railway service](https://digital-health-record-tool-production.up.railway.app) (API base: `/api`; [centres endpoint](https://digital-health-record-tool-production.up.railway.app/api/centers))
 - Source repository: [DIGITAL-HEALTH-RECORD-TOOL](https://github.com/DineshDev812/DIGITAL-HEALTH-RECORD-TOOL)
 
 ## What the toolkit does
@@ -47,7 +47,7 @@ flowchart TD
 ### Login and OTP sequence
 
 1. The user enters their username and password on the Vercel frontend.
-2. The frontend sends the request to the Spring Boot API hosted on Render.
+2. The frontend sends the request to the Spring Boot API hosted on Railway.
 3. The backend validates the account and BCrypt password hash.
 4. If valid, the backend generates a six-digit OTP that expires after 10 minutes.
 5. The backend calls Brevo's HTTPS transactional-email API to send the OTP to the account's registered email address.
@@ -59,11 +59,11 @@ flowchart TD
 ```mermaid
 flowchart LR
     U[User browser] -->|HTTPS| V[Vercel<br/>React + Vite frontend]
-    V -->|REST API + bearer token| R[Render<br/>Spring Boot backend]
-    R -->|JPA| D[(Render PostgreSQL)]
+    V -->|REST API + bearer token| R[Railway<br/>Spring Boot backend]
+    R -->|JPA| D[(Railway PostgreSQL)]
     R -->|HTTPS transactional email| B[Brevo]
     B -->|Six-digit OTP| E[User email inbox]
-    R -->|Temporary files| F[/Private report storage/]
+    R -->|Persistent volume| F[/Private report storage/]
 ```
 
 ## Main features
@@ -82,7 +82,7 @@ flowchart LR
 
 Follow these steps when using the toolkit for the first time:
 
-1. Open the [Kerala Health application](https://frontend-one-rosy-77.vercel.app).
+1. Open the [Kerala Health application](https://digital-health-record-tool-frontend.vercel.app).
 2. Select **Register worker** and enter the worker's personal, contact, and employment details.
 3. Select **Register worker** to create the worker profile. Save the Worker ID shown by the application.
 4. Select **Create account**.
@@ -105,8 +105,8 @@ After signing in, a worker can view their health profile and records, manage con
 ├── backend/                 Spring Boot API
 │   ├── src/main/java/       Controllers, services, security, models, repositories
 │   ├── src/main/resources/  Application configuration
-│   └── Dockerfile           Render container build
-└── render.yaml              Render web service and PostgreSQL blueprint
+│   └── Dockerfile           Container build used by Railway
+└── render.yaml              Legacy Render blueprint (not used by the current deployment)
 ```
 
 ## Run locally
@@ -149,22 +149,22 @@ VITE_API_URL=http://localhost:8081/api
 Set this Vercel environment variable before building:
 
 ```env
-VITE_API_URL=https://digital-health-api.onrender.com/api
+VITE_API_URL=https://digital-health-record-tool-production.up.railway.app/api
 ```
 
 Vite embeds this value during the frontend build, so redeploy the frontend after changing it.
 
-### Backend on Render
+### Backend on Railway
 
-The `render.yaml` blueprint creates a Docker web service and PostgreSQL database. Configure these environment variables in the Render service:
+The current backend is a Railway Docker service using the repository's `backend/Dockerfile` and listens on port `8080`. Its database is a Railway PostgreSQL service. Configure these variables in the Railway backend service:
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Render PostgreSQL connection string. |
-| `CORS_ALLOWED_ORIGIN_PATTERNS` | Public frontend origin, for example `https://frontend-one-rosy-77.vercel.app`. |
+| `DATABASE_URL` | Railway PostgreSQL connection string. |
+| `CORS_ALLOWED_ORIGIN_PATTERNS` | Public frontend origin, `https://digital-health-record-tool-frontend.vercel.app`. |
 | `BREVO_API_KEY` | Brevo API key used for transactional OTP email. Keep secret. |
 | `MAIL_FROM` | A verified Brevo sender email address. |
-| `MEDICAL_REPORT_STORAGE` | Private storage directory used for uploaded reports. |
+| `MEDICAL_REPORT_STORAGE` | Private storage directory used for uploaded reports; mount a persistent volume at `/app/private-medical-reports`. |
 
 `MAIL_USERNAME` and `MAIL_PASSWORD` are legacy SMTP variables and are not required for the current Brevo HTTPS email implementation.
 
@@ -172,15 +172,17 @@ The `render.yaml` blueprint creates a Docker web service and PostgreSQL database
 
 1. Create a Brevo API key in **SMTP & API**.
 2. Add and verify the sender used for `MAIL_FROM`.
-3. If deploying on Render Free, disable Brevo's **Blocking unauthorized IP addresses for API keys** setting. Render Free does not provide a fixed outbound IP address.
-4. Save the key as `BREVO_API_KEY` in Render and wait for the service to redeploy.
+3. Save the key as `BREVO_API_KEY` in the Railway backend service and set `MAIL_FROM` to the verified sender address.
+4. If Brevo blocks unauthorized IP addresses, allow the backend's outbound requests according to your Brevo account settings; do not assume the hosting provider has a fixed outbound IP.
 
-The backend exposes a non-sensitive readiness check at `/api/auth/email-status`. It reports whether Brevo accepts the configured key, without returning the key or email content.
+OTP email is not enabled on the current public deployment until a valid Brevo key and verified sender are configured.
+
+The backend exposes a non-sensitive readiness check at `https://digital-health-record-tool-production.up.railway.app/api/auth/email-status`. It reports whether Brevo accepts the configured key, without returning the key or email content.
 
 ## Important production notes
 
-- Render Free services spin down after inactivity, so the first request after inactivity can take longer.
-- Render Free databases and temporary filesystem storage have service-plan limitations. Use paid persistent storage and regular database backups before using the system for real medical operations.
+- The Railway service can scale to zero while idle, so its first request after inactivity may take longer. The current Railway account is using a limited trial; check [Railway pricing and trial terms](https://docs.railway.com/pricing) before relying on the deployment long-term.
+- The current Railway PostgreSQL database was created for this deployment and is blank; data from the expired Render database was not migrated. The backend has a persistent volume for report files, but database backups and trial continuity still need to be managed.
 - Never store API keys, passwords, OTPs, or personal medical files in Git.
 - This project demonstrates a health-record workflow. A real clinical deployment requires formal privacy, security, consent, audit, backup, and regulatory review.
 
@@ -201,8 +203,8 @@ The backend exposes a non-sensitive readiness check at `/api/auth/email-status`.
 
 If OTP email does not arrive:
 
-1. Confirm the Render backend is **Live**.
-2. Open `https://digital-health-api.onrender.com/api/auth/email-status`; it should return `"ready": true` and `"providerStatus": 200`.
+1. Confirm the Railway backend deployment is **Active**.
+2. Open `https://digital-health-record-tool-production.up.railway.app/api/auth/email-status`; it should return `"ready": true` and `"providerStatus": 200` after Brevo is configured.
 3. Confirm the Brevo sender in `MAIL_FROM` is verified.
-4. Confirm unauthorized-IP blocking for Brevo API keys is deactivated when using Render Free.
+4. Check Brevo IP restrictions if the provider rejects requests from the Railway service.
 5. Check the registered account email and spam folder.
