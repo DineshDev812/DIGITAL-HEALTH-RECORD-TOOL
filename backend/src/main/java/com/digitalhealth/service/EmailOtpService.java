@@ -34,7 +34,7 @@ public class EmailOtpService {
   public void send(String username, String email) {
     if (brevoApiKey.isBlank() || from == null || from.isBlank()) {
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-          "Email verification is not ready yet. Configure BREVO_API_KEY and MAIL_FROM in Render.");
+          "Email verification is not ready yet. Configure BREVO_API_KEY and MAIL_FROM in the Railway backend service.");
     }
     String code = String.format("%06d", random.nextInt(1_000_000));
     String body = "{\"sender\":{\"email\":\"" + json(from) + "\",\"name\":\"Kerala Health\"},"
