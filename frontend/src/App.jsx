@@ -56,7 +56,7 @@ function Landing({onStart}) {
 }export default function RootApp() {
   const {i18n}=useTranslation();
   const {theme,setTheme}=useTheme();
-  const [user,setUser]=useState(()=>JSON.parse(localStorage.getItem('health_user')||'null'));
+  const [user,setUser]=useState(()=>{try{return JSON.parse(window.localStorage.getItem('health_user')||'null')}catch{return null}});
   const [authMode,setAuthMode]=useState('login');
   const [showAuth,setShowAuth]=useState(false);
   const words=ui[i18n.language]||ui.en;
