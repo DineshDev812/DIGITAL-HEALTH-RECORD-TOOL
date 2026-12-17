@@ -21,7 +21,7 @@ const savePreference = (key, value) => {
 const getInitialTheme = () => {
   const savedTheme = readPreference('theme');
   if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
 };
 
 export function ThemeProvider({ children }) {

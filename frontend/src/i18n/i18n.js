@@ -8,9 +8,11 @@ import bn from './locales/bn.json';
 
 let savedLanguage;
 try {
-  savedLanguage = window.localStorage.getItem('language');
+  const storedLanguage = window.localStorage.getItem('language');
+  const baseLanguage = storedLanguage?.toLowerCase().split(/[-_]/)[0];
+  savedLanguage = ['en', 'ml', 'hi', 'ta', 'bn'].includes(baseLanguage) ? baseLanguage : 'en';
 } catch {
-  savedLanguage = null;
+  savedLanguage = 'en';
 }
 
 i18n.use(initReactI18next).init({

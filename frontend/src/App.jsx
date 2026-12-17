@@ -56,7 +56,14 @@ function Landing({onStart}) {
 }export default function RootApp() {
   const {i18n}=useTranslation();
   const {theme,setTheme}=useTheme();
-  const [user,setUser]=useState(()=>{try{return JSON.parse(window.localStorage.getItem('health_user')||'null')}catch{return null}});
+  const [user,setUser]=useState(()=>{
+    try {
+      const saved=JSON.parse(window.localStorage.getItem('health_user')||'null');
+      if(saved&&typeof saved==='object'&&!Array.isArray(saved)&&typeof saved.username==='string'&&typeof saved.role==='string')return saved;
+    } catch {}
+    try { window.localStorage.removeItem('health_user'); window.localStorage.removeItem('health_token'); } catch {}
+    return null;
+  });
   const [authMode,setAuthMode]=useState('login');
   const [showAuth,setShowAuth]=useState(false);
   const words=ui[i18n.language]||ui.en;
